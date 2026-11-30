@@ -657,6 +657,18 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
 #qrToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--petrol);color:#fff;font-weight:700;
   padding:10px 18px;border-radius:10px;box-shadow:var(--sh-h);display:none;z-index:50;max-width:92vw;text-align:center;}
 #qrToast.err{background:var(--rose);}
+.area{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sage);margin:14px 0 2px;padding-top:6px;border-top:2px solid var(--warm);}
+.area:first-child{border-top:none;margin-top:6px;}
+.op{padding:4px 0 2px 10px;border-left:3px solid #E7F4EF;margin:6px 0;}
+.opn{font-weight:700;color:var(--petrol);font-size:13.5px;padding:2px 0;}
+.fila.info .t{color:var(--stone);}
+.est{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;flex:none;}
+.est.libre{background:#E7F4EF;color:var(--sage-dark);}
+.est.solo{background:var(--warm-light);color:var(--stone);}
+.est.junto{background:#FEF3E2;color:var(--taupe);}
+.mini{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:flex-end;}
+.mb{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--stone);}
+@media(max-width:600px){.fila.per1{flex-wrap:wrap;}.mini{justify-content:flex-start;width:100%;}}
 @media(max-width:600px){
   .wrap{padding:10px 10px 30px;}
   .bar{position:static;}
@@ -669,9 +681,9 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
 <body>
 <div class="wrap">
   <div class="bar" id="qrBar">
-    <select id="qrHerr" aria-label="Herramienta"><option value="">Todas las herramientas</option></select>
+    <select id="qrHerr" aria-label="Opción del portal"><option value="">Todas las opciones</option></select>
     <input type="search" id="qrBuscar" placeholder="Buscar persona o área" aria-label="Buscar persona">
-    <div class="seg" id="qrSeg"><button class="active" data-v="todos">Todos</button><button data-v="si">Solo quienes registran</button></div>
+    <div class="seg" id="qrSeg"><button class="active" data-v="todos">Todos</button><button data-v="si">Solo con permisos</button></div>
   </div>
   <div id="qrAviso"></div>
   <div id="qrLista"></div>
@@ -680,8 +692,12 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
 <script id="qrJs">
 (function(){
   'use strict';
+  /* Rg05 (30/11/2026): ordenado como el portal: área → opción → botón.
+     Solo opciones nuestras del portal; ver es libre (no lleva interruptor).
+     Filas con modo libre / solo / aviso son informativas: sin interruptor. */
   var SB = 'https://xxfufpddgoyhbotjmaiy.supabase.co';
-  var D = null, HERR = {}, PUEDE = false, ABIERTA = null;
+  var D = null, HERR = {}, OPS = [], PUEDE = false, ABIERTA = null;
+  var INFO = { libre:1, solo:1, aviso:1 };
   var $ = function(id){ return document.getElementById(id); };
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -703,42 +719,75 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
   function iniciales(n){ var p = String(n || '').trim().split(/\s+/); return ((p[0] || '')[0] || '') + ((p[1] || '')[0] || ''); }
   function vista(){ var b = $('qrSeg').querySelector('.active'); return b ? b.getAttribute('data-v') : 'todos'; }
   function tiene(p, c){ return p.si.indexOf(c) >= 0 || p.fijo.indexOf(c) >= 0; }
+  function conSwitch(x){ return !INFO[x.modo]; }
+  function rotulo(x){ return x.opcion + ' · ' + x.boton; }
+  function opKey(x){ return x.area + '|' + x.opcion; }
 
-  function sw(p, c){
-    var fijo = p.fijo.indexOf(c) >= 0, on = tiene(p, c);
-    return '<label class="sw" title="' + (fijo ? 'Lo tiene por su área' : (on ? 'Puede registrar' : 'No registra')) + '">' +
+  function sw(p, x){
+    var c = x.clave, fijo = p.fijo.indexOf(c) >= 0, on = tiene(p, c);
+    return '<label class="sw" title="' + (fijo ? 'Lo tiene por su área' : (on ? 'Activo' : 'No activo')) + '">' +
       '<input type="checkbox" data-u="' + esc(p.usuario) + '" data-c="' + esc(c) + '"' + (on ? ' checked' : '') +
-      ((!PUEDE || fijo) ? ' disabled' : '') + ' aria-label="' + esc(HERR[c]) + ' · ' + esc(p.nombre) + '"><span></span></label>';
+      ((!PUEDE || fijo) ? ' disabled' : '') + ' aria-label="' + esc(rotulo(x)) + ' · ' + esc(p.nombre) + '"><span></span></label>';
+  }
+  function etiquetaInfo(x){
+    if (x.modo === 'libre') return '<span class="est libre">Libre</span>';
+    if (x.modo === 'solo') return '<span class="est solo">Solo Christian</span>';
+    return '<span class="est junto">Va junto</span>';
+  }
+  function filaBoton(p, x){
+    var tags = (p.fijo.indexOf(x.clave) >= 0 ? '<span class="tag">por área</span>' : '') +
+               (conSwitch(x) && x.libre_hoy ? '<span class="tag">aún no bloquea</span>' : '');
+    var nota = (x.nota && !(x.modo === 'libre' || x.modo === 'solo')) ? '<small>' + esc(x.nota) + '</small>' : '';
+    return '<div class="fila' + (conSwitch(x) ? '' : ' info') + '"><div class="t">' + esc(x.boton) + tags + nota + '</div>' +
+      (conSwitch(x) ? sw(p, x) : etiquetaInfo(x)) + '</div>';
+  }
+  /* agrupa las filas de herramientas por área y opción, en el orden de la base */
+  function grupos(lista){
+    var out = [], ia = {}, io = {};
+    lista.forEach(function(x){
+      var a = ia[x.area]; if (!a){ a = ia[x.area] = { area:x.area, ops:[] }; out.push(a); }
+      var k = opKey(x), o = io[k]; if (!o){ o = io[k] = { opcion:x.opcion, items:[] }; a.ops.push(o); }
+      o.items.push(x);
+    });
+    return out;
+  }
+  function detalle(p, lista){
+    return grupos(lista).map(function(a){
+      return '<div class="area">' + esc(a.area) + '</div>' + a.ops.map(function(o){
+        return '<div class="op"><div class="opn">' + esc(o.opcion) + '</div>' + o.items.map(function(x){ return filaBoton(p, x); }).join('') + '</div>';
+      }).join('');
+    }).join('');
   }
   function pintar(){
     if (!D) return;
     var h = $('qrHerr').value, q = norm($('qrBuscar').value), v = vista();
+    var deOp = h ? D.herramientas.filter(function(x){ return opKey(x) === h; }) : D.herramientas;
+    var clavesOp = deOp.filter(conSwitch).map(function(x){ return x.clave; });
     var lista = D.personas.filter(function(p){
       if (q && norm(p.nombre + ' ' + p.usuario + ' ' + (p.area || '')).indexOf(q) < 0) return false;
-      if (v === 'si') return h ? tiene(p, h) : (p.si.length + p.fijo.length) > 0;
+      if (v === 'si') return clavesOp.some(function(c){ return tiene(p, c); });
       return true;
     });
-    if (!lista.length){ $('qrLista').innerHTML = '<div class="vacia">' + (v === 'si' && h ? 'Nadie registra en ' + esc(HERR[h]) + '.' : 'No hay personas con ese filtro.') + '</div>'; return; }
+    if (!lista.length){ $('qrLista').innerHTML = '<div class="vacia">' + (v === 'si' && h ? 'Nadie tiene permisos en ' + esc(h.split('|')[1]) + '.' : 'No hay personas con ese filtro.') + '</div>'; return; }
     var html = '';
     if (h){
       html = '<div class="card"><div class="det" style="display:block">' + lista.map(function(p){
-        return '<div class="fila"><div class="t"><b>' + esc(p.nombre) + '</b>' + (p.fijo.indexOf(h) >= 0 ? '<span class="tag">por área</span>' : '') +
-          '<small>' + esc(p.area || '') + '</small></div>' + sw(p, h) + '</div>';
+        return '<div class="fila per1"><div class="t"><b>' + esc(p.nombre) + '</b><small>' + esc(p.area || '') + '</small></div>' +
+          '<div class="mini">' + deOp.map(function(x){
+            return '<div class="mb"><span>' + esc(x.boton) + '</span>' + (conSwitch(x) ? sw(p, x) : etiquetaInfo(x)) + '</div>';
+          }).join('') + '</div></div>';
       }).join('') + '</div></div>';
     } else {
       html = lista.map(function(p){
-        var mias = D.herramientas.filter(function(x){ return tiene(p, x.clave); });
-        var chips = mias.length ? mias.map(function(x){ return '<span class="chip">' + esc(x.nombre) + '</span>'; }).join('')
+        var mias = D.herramientas.filter(function(x){ return conSwitch(x) && tiene(p, x.clave); });
+        var chips = mias.length ? mias.map(function(x){ return '<span class="chip">' + esc(rotulo(x)) + '</span>'; }).join('')
                                 : '<span class="chip vacio">Solo ve</span>';
-        var det = D.herramientas.map(function(x){
-          return '<div class="fila"><div class="t">' + esc(x.nombre) + (p.fijo.indexOf(x.clave) >= 0 ? '<span class="tag">por área</span>' : '') + '</div>' + sw(p, x.clave) + '</div>';
-        }).join('');
         return '<div class="card' + (ABIERTA === p.usuario ? ' abierta' : '') + '" data-p="' + esc(p.usuario) + '">' +
           '<div class="per" role="button" tabindex="0"><div class="ava">' + esc(iniciales(p.nombre)) + '</div>' +
           '<div style="min-width:0;flex:1"><div class="pn">' + esc(p.nombre) + '</div><div class="pa">' + esc(p.area || '') + '</div>' +
           '<div class="chips">' + chips + '</div></div>' +
-          '<div class="cuenta">' + (mias.length ? 'Registra en ' + mias.length : '') + '</div><div class="flecha">›</div></div>' +
-          '<div class="det">' + det + '</div></div>';
+          '<div class="cuenta">' + (mias.length ? mias.length + (mias.length === 1 ? ' permiso' : ' permisos') : '') + '</div><div class="flecha">›</div></div>' +
+          '<div class="det">' + (ABIERTA === p.usuario ? detalle(p, D.herramientas) : '') + '</div></div>';
       }).join('');
     }
     $('qrLista').innerHTML = html;
@@ -747,11 +796,14 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
     return rpc('admin_registra_leer', {}).then(function(j){
       if (!j || !j.ok){ aviso('err', esc((j && j.error) || 'No se pudo leer la lista.')); return; }
       D = j; PUEDE = !!j.puede_cambiar; HERR = {};
+      j.herramientas.forEach(function(x){ HERR[x.clave] = x; });
       var sel = $('qrHerr'), val = sel.value;
-      sel.innerHTML = '<option value="">Todas las herramientas</option>' + j.herramientas.map(function(x){
-        HERR[x.clave] = x.nombre; return '<option value="' + esc(x.clave) + '">' + esc(x.nombre) + '</option>'; }).join('');
+      sel.innerHTML = '<option value="">Todas las opciones</option>' + grupos(j.herramientas).map(function(a){
+        return '<optgroup label="' + esc(a.area) + '">' + a.ops.map(function(o){
+          var k = a.area + '|' + o.opcion; return '<option value="' + esc(k) + '">' + esc(o.opcion) + '</option>'; }).join('') + '</optgroup>';
+      }).join('');
       sel.value = val;
-      if (!PUEDE) aviso('info', 'Modo supervisión: ves quién registra, pero no puedes cambiarlo.');
+      if (!PUEDE) aviso('info', 'Modo supervisión: ves los permisos, pero no puedes cambiarlos.');
       pintar();
     }).catch(function(e){
       aviso('err', 'No hay conexión con la base de datos (' + esc(e.message) + '). Para volver a intentar, actualiza la pantalla desde el portal.');
@@ -759,15 +811,15 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
   }
   document.addEventListener('change', function(ev){
     var i = ev.target; if (!i || !i.matches || !i.matches('.sw input')) return;
-    var u = i.getAttribute('data-u'), c = i.getAttribute('data-c'), on = i.checked;
+    var u = i.getAttribute('data-u'), c = i.getAttribute('data-c'), on = i.checked, x = HERR[c];
     i.disabled = true;
     rpc('admin_registra_cambiar', { p_usuario:u, p_clave:c, p_activo:on }).then(function(r){
       if (!r || !r.ok) throw new Error((r && r.error) || 'No se guardó.');
-      var p = D.personas.filter(function(x){ return x.usuario === u; })[0];
+      var p = D.personas.filter(function(z){ return z.usuario === u; })[0];
       /* La base devuelve la lista completa de la persona: en Encogimiento hay un solo rol por persona,
          así que al dar uno se apaga el anterior. */
       if (p){ if (Array.isArray(r.si)) p.si = r.si; else { p.si = p.si.filter(function(k){ return k !== c; }); if (r.estado === 'si') p.si.push(c); } }
-      toast((r.estado === 'si' ? 'Ahora registra en ' : 'Ya no registra en ') + HERR[c]);
+      toast((r.estado === 'si' ? 'Activado: ' : 'Desactivado: ') + rotulo(x));
       pintar();
     }).catch(function(e){
       i.checked = !on; i.disabled = false;
@@ -776,10 +828,10 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
   });
   document.addEventListener('click', function(ev){
     var b = ev.target.closest && ev.target.closest('.per'); if (!b) return;
-    var card = b.parentNode, u = card.getAttribute('data-p');
+    var u = b.parentNode.getAttribute('data-p');
     ABIERTA = (ABIERTA === u) ? null : u;
-    document.querySelectorAll('.card.abierta').forEach(function(x){ if (x !== card) x.classList.remove('abierta'); });
-    card.classList.toggle('abierta', ABIERTA === u);
+    pintar();
+    if (ABIERTA){ var c = document.querySelector('.card.abierta'); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView(); }
   });
   document.addEventListener('keydown', function(ev){
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('per')){ ev.preventDefault(); ev.target.click(); }
@@ -788,7 +840,7 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
   $('qrBuscar').addEventListener('input', pintar);
   $('qrSeg').addEventListener('click', function(ev){
     var b = ev.target.closest('button'); if (!b) return;
-    $('qrSeg').querySelectorAll('button').forEach(function(x){ x.classList.toggle('active', x === b); });
+    $('qrSeg').querySelectorAll('button').forEach(function(z){ z.classList.toggle('active', z === b); });
     pintar();
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cargar); else cargar();
