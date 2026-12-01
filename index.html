@@ -3601,7 +3601,7 @@ function entrarAlPortal(){
   /* 18/11/2026: única excepción, Christian (ctalepcio). La base (mi_sesion) solo le acepta la clave a él. */
   if (window.LS_PORTAL_CERRADO !== false &&
       !(SESION && String(SESION.usuario || '').toLowerCase() === 'ctalepcio')) return;
-  /* 01/12/2026: chatbot de prueba «Algodón» (chatbot/chatbot.js), solo para ctalepcio */
+  /* 01/12/2026: chatbot de prueba «Algodín» (chatbot/chatbot.js), solo para ctalepcio */
   try{ if(window.lvChatIniciar) lvChatIniciar(SESION); else window.lvChatPendiente = SESION; }catch(e){ console.warn('Chatbot:', e); }
   var lista = aplicarPermisos();
   /* Los indicadores son un extra: si alguno falla, la persona igual debe poder entrar */
@@ -4911,7 +4911,7 @@ function cargarKpiAcabados(){
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) revisar(); });
 })();</script>
 <!-- ===== fin lives-actualizar v2 ===== -->
-<!-- Chatbot de prueba «Algodón» (01/12/2026): solo se muestra a ctalepcio -->
-<script src="chatbot/chatbot.js?v=1" defer></script>
+<!-- Chatbot de prueba «Algodín» (01/12/2026): solo se muestra a ctalepcio -->
+<script src="chatbot/chatbot.js?v=2" defer></script>
 </body>
 </html>

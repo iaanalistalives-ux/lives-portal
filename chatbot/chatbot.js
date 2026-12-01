@@ -1,5 +1,5 @@
 /* ============================================================
-   Algodón · asistente de datos LIVES (PRUEBA, solo portal antiguo)
+   Algodín · asistente de datos LIVES (PRUEBA, solo portal antiguo)
    - Solo se activa cuando entra ctalepcio (lo llama entrarAlPortal).
    - Guiado, sin IA: entiende palabras clave y botones de respuesta rápida.
    - Solo LEE lo mismo que ven las herramientas (lectura libre de la base).
@@ -336,7 +336,7 @@
 
   function saludo(){
     var n = (window.SESION && (SESION.nombre || SESION.usuario)) || '';
-    return '¡Hola' + (n ? ', ' + esc(String(n).split(' ')[0]) : '') + '! Soy <b>Algodón</b>, tu asistente de datos LIVES. ¿Qué quieres revisar?';
+    return '¡Hola' + (n ? ', ' + esc(String(n).split(' ')[0]) : '') + '! Soy <b>Algodín</b>, tu asistente de datos LIVES. ¿Qué quieres revisar?';
   }
   function ayuda(){
     return 'Puedo responder sobre:<ul class="lvc-al">' +
@@ -441,19 +441,19 @@
     if (document.getElementById('lvcLanz')) return;
     var st = document.createElement('style'); st.id = 'lvcCss'; st.textContent = CSS; document.head.appendChild(st);
     var lanz = el('<div id="lvcLanz">' +
-      '<img class="lvc-masc" src="' + BASE + 'mascota.png" alt="Algodón, asistente LIVES">' +
+      '<img class="lvc-masc" src="' + BASE + 'mascota.png" alt="Algodín, asistente LIVES">' +
       '<button class="lvc-x" type="button" title="Achicar" aria-label="Achicar">✕</button>' +
-      '<div class="lvc-globo" role="button" tabindex="0"><div><b>¡Hola! soy Algodón</b><small>¿En qué te puedo ayudar?</small></div><span class="lvc-btn">' + ICO_CHAT + '</span></div>' +
+      '<div class="lvc-globo" role="button" tabindex="0"><div><b>¡Hola! soy Algodín</b><small>¿En qué te puedo ayudar?</small></div><span class="lvc-btn">' + ICO_CHAT + '</span></div>' +
       '</div>');
     document.body.appendChild(lanz);
     lanz.querySelector('.lvc-masc').onclick = abrir;
     lanz.querySelector('.lvc-globo').onclick = abrir;
     lanz.querySelector('.lvc-x').onclick = function(e){ e.stopPropagation(); lanz.classList.add('lvc-mini'); };
 
-    var panel = el('<section id="lvcPanel" aria-label="Algodón, asistente de datos">' +
+    var panel = el('<section id="lvcPanel" aria-label="Algodín, asistente de datos">' +
       '<header><button type="button" title="Cerrar" aria-label="Cerrar">‹</button>' +
       '<div class="lvc-av"><img src="' + BASE + 'mascota_cara.png" alt=""><i></i></div>' +
-      '<div><b>Algodón · Datos LIVES</b><small>En línea</small></div></header>' +
+      '<div><b>Algodín · Datos LIVES</b><small>En línea</small></div></header>' +
       '<div id="lvcCuerpo"></div>' +
       '<form autocomplete="off"><input type="text" placeholder="Escribe un mensaje" aria-label="Mensaje">' +
       '<button type="submit" aria-label="Enviar">' + ICO_ENV + '</button></form></section>');
