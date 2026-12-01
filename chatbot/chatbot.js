@@ -234,7 +234,7 @@
         var pa = pct(a.p, a.c), pp = pct(p.p, p.c), j = juicio(pa, pp, a.n, p.n, false);
         if (j.alerta) res.alertas.push('Inspección Final de Costura: las primeras bajaron a ' + fp(pa) + ' en las 4 últimas semanas con datos, frente a ' + fp(pp) + ' en las 4 anteriores.');
         var sin = dias(ult, hoy);
-        if (sin > R.diasSinDatos) res.alertas.push('Inspección Final de Costura: sin registros desde el ' + fc(ult) + ' (hace ' + sin + ' días). Si la inspección ya se registra en otro sistema, ignora esta alerta.');
+        if (sin > R.diasSinDatos) res.alertas.push('Inspección Final de Costura: sin registros desde el ' + fc(ult) + ' (hace ' + sin + ' días).');
         res.html = '<b>Inspección Final de Costura</b> · 4 semanas hasta el último registro (' + fc(ult) + ') frente a las 4 anteriores.' +
           tabla(['Indicador', '4 últimas', '4 antes', 'Opinión'], [['% primeras', fp(pa), fp(pp), chip(j)], ['Prendas inspeccionadas', fn(a.c), fn(p.c), '']]) +
           regla('% primeras = primeras ÷ carga. Cálculo simple: no separa las prendas de servicio, así que puede diferir unas décimas del tablero de la herramienta.');
