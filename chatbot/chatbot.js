@@ -366,6 +366,21 @@
     });
   }
 
+  /* Un estilo: en qué OP está (para elegir una) */
+  function consultarEstilo(est){
+    var e = String(est).toUpperCase();
+    return leer('ops?select=op,grupo,e_cliente,color,pedido&estilo=eq.' + encodeURIComponent(e)).then(function(rows){
+      if (!rows.length) return { html: 'No encuentro el estilo <b>' + esc(e) + '</b> en la base de OPs. Si es un número de OP, escríbelo como «OP ' + esc(e) + '».' };
+      var ops = {};
+      rows.forEach(function(r){ var o = ops[r.op] || (ops[r.op] = { g: r.grupo, c: {}, p: 0, cli: r.e_cliente }); if (r.color) o.c[r.color] = 1; o.p += +r.pedido || 0; });
+      var lista = Object.keys(ops).sort().reverse();
+      return { html: '<b>Estilo ' + esc(e) + '</b> · está en ' + lista.length + ' OP' + (lista.length > 1 ? 's' : '') + ':' +
+        tabla(['OP', 'Grupo', 'Colores', 'Pedido'], lista.slice(0, 8).map(function(o){ return [esc(o), esc(ops[o].g || '—'), Object.keys(ops[o].c).length, fn(ops[o].p)]; })) +
+        (lista.length > 8 ? regla('Se muestran 8 de ' + lista.length + '.') : '') + sub('Toca una para ver su detalle:'),
+        botones: lista.slice(0, 4).map(function(o){ return 'OP ' + o; }) };
+    });
+  }
+
   /* ============================================================
      6. Avances de Packing (encajado y estatus del cliente)
      ============================================================ */
@@ -837,13 +852,96 @@
   ];
   var CHIPS = ['ALERTAS', 'CAL_PLANTA', 'SISTEMAS', 'LIQ_CORTE', 'MOVILIDAD', 'MEJORAS'];
 
+  /* ============================================================
+     Palabras relacionadas: si la pregunta no calza con un tema, se buscan
+     estas palabras (y parecidas, con errores de tipeo) para SUGERIR cómo
+     preguntar. Nunca responden solas: solo proponen ejemplos que se tocan.
+     Se escriben sin tildes y en minúsculas. Una raíz con «*» vale para
+     todas las palabras que empiezan así (ej. «cortad*» = cortadas, cortado).
+     ============================================================ */
+  var REL = {
+    ALERTAS: ['produccion', 'situacion', 'general', 'alerta', 'alarma', 'urgente', 'preocup*', 'atencion', 'critic*', 'riesgo', 'peligro', 'novedad*', 'anomalia', 'pendientes', 'mal'],
+    MOVILIDAD: ['movilidad', 'carro', 'camioneta', 'auto', 'movil', 'mandar', 'enviar', 'llevar', 'recoger', 'courier', 'paquete', 'conductor', 'logistica', 'entrega*', 'transporte', 'ruta'],
+    MEJORAS: ['mejora', 'idea*', 'kaizen', 'propuesta*', 'ahorro', 'reunion', 'compromiso*', 'circulo', 'vencida*'],
+    ORDEN_LIMPIEZA: ['limpieza', 'limpio', 'sucio', 'aseo', '5s', 'ordenado', 'desorden', 'checklist', 'sede', 'fabrica', 'barranco', 'chorrillos'],
+    TIENDA: ['tienda', 'venta*', 'plata', 'dinero', 'caja', 'boleta*', 'vendedora', 'cobr*', 'precio*', 'ingreso*', 'recaud*', 'soles'],
+    PROYECTOS: ['proyecto*', 'automatiz*', 'inteligencia', 'robot', 'horas', 'tiempo ahorrado', 'kanban', 'productividad'],
+    POTENCIALES: ['potencial*', 'rendimiento', 'habilidad*', 'operari*', 'maquinista*', 'desempeno', 'destreza'],
+    CONTRAMUESTRAS: ['contramuestra*', 'prestamo', 'prest*', 'devolucion', 'devolver', 'referencia', 'taper*', 'depurar'],
+    WIP: ['wip', 'proto*', 'muestra*', 'modelista*', 'molde*', 'prototipo*', 'sample*', 'fit', 'sms', 'desarrollo'],
+    ENCAJADO: ['encajado', 'encaj*', 'packing', 'cajas', 'empac*', 'despacho*', 'embarque', 'listo para despachar'],
+    CAL_TEXTIL: ['segundas', 'tintoreria', 'tinte', 'tenido', 'teñido', 'mancha*', 'barrado', 'tela defectuosa', 'partida rechazada', 'textil'],
+    AVANCE_TEXTIL: ['avance textil', 'kilos', 'kg', 'hilo', 'hilado', 'tejeduria', 'tejido', 'compra de tela', 'tela pendiente'],
+    SEG_PARTIDAS: ['partida*', 'llegada', 'llega', 'aprobacion', 'tela que llega'],
+    PROG_CORTE: ['programar', 'programacion', 'tizado', 'tendido', 'programa de corte'],
+    CORTE_EFIC: ['cortador*', 'incentivo*', 'bono*', 'eficiencia', 'minutos'],
+    LIQ_CORTE: ['liquidacion', 'liquid*', 'merma', 'cortad*', 'habilitad*', 'orden de corte', 'desbalance', 'sobrante*', 'faltante*', 'tela'],
+    IFC: ['inspeccion', 'inspector*', 'primeras', 'segundas', 'defectuosa*', 'revisad*'],
+    ACABADOS: ['acabados', 'planch*', 'vapor*', 'dobla*'],
+    FICHAS: ['ficha*', 'medida*', 'tolerancia*', 'talla*', 'especificacion*', 'medicion*'],
+    FOTOS_TALLER: ['foto*', 'imagen*', 'evidencia*', 'captura*'],
+    ESCANEOS: ['escane*', 'papel*', 'hoja fisica', 'archivo historico', 'digitaliz*'],
+    RRHH: ['personal', 'gente', 'personas', 'empleado*', 'obrero*', 'cesado*', 'trabajador*', 'plantilla', 'recursos humanos', 'rrhh'],
+    AVIOS: ['avio*', 'etiqueta*', 'boton*', 'cierre*', 'hangtag*'],
+    FLUJO_TELA: ['flujo*', 'cuello de botella', 'torre'],
+    APROB_TONO: ['tono*', 'lab dip', 'color aprobado'],
+    SISTEMAS: ['sistema*', 'taller*', 'confeccionista*', 'servicio de costura', 'auditoria final', 'aql', 'lote*', 'artes'],
+    CAL_PLANTA: ['produccion', 'calidad', 'defecto*', 'falla*', 'auditora*', 'aprobada*', 'rechazada*', 'rechazo*', 'linea*', 'empaque', 'auditoria*'],
+    OP: ['op', 'orden de produccion', 'pedido*', 'estilo*', 'grupo*']
+  };
+
+  function distancia(a, b){
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    var p = [], i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++){
+      var prev = p[0]; p[0] = i;
+      for (j = 1; j <= b.length; j++){
+        var tmp = p[j];
+        p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = tmp;
+      }
+    }
+    return p[b.length];
+  }
+  /* ¿La palabra w se parece a la relacionada r? Devuelve 2 = igual, 1 = parecida, 0 = no */
+  function parecido(w, r){
+    if (r.slice(-1) === '*'){ var raiz = r.slice(0, -1); if (w.indexOf(raiz) === 0) return 2; r = raiz; if (w.length > r.length + 3) w = w.slice(0, r.length + 1); }
+    if (w === r) return 2;
+    if (w.length < 5 || r.length < 5) return 0;
+    var d = distancia(w, r);
+    return d <= (r.length >= 8 ? 2 : 1) ? 1 : 0;
+  }
+  function sugerir(t){
+    var palabras = t.replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).filter(function(w){ return w.length >= 2; });
+    var hall = [];
+    Object.keys(REL).forEach(function(cod){
+      var mejor = null;
+      REL[cod].forEach(function(r){
+        if (r.indexOf(' ') > 0){ if (t.indexOf(r) >= 0 && (!mejor || mejor.p < 2)) mejor = { cod: cod, palabra: r, p: 2 }; return; }
+        palabras.forEach(function(w){ var p = parecido(w, r); if (p && (!mejor || p > mejor.p)) mejor = { cod: cod, palabra: w, ref: r.replace('*', ''), p: p }; });
+      });
+      if (mejor) hall.push(mejor);
+    });
+    hall.sort(function(a, b){ return b.p - a.p; });
+    return hall.slice(0, 3);
+  }
+  function nombreTema(cod){ if (cod === 'OP') return 'una OP'; var tm = temaPorCod(cod); return tm ? tm.nom.replace(/^\W+\s*/, '') : cod; }
+  function ejemplosTema(cod){
+    if (cod === 'OP') return ['OP 25392', 'THY-1080'];
+    var tm = temaPorCod(cod); if (!tm) return [];
+    return tm.ej.length ? tm.ej.slice(0, 2) : [tm.nom];
+  }
+
   function responder(txt){
     var t = norm(txt).trim();
     if (/que (puedo|se puede) preguntar|que puedes|que sabes|ayuda|como funciona|menu|ejemplo/.test(t)) return Promise.resolve({ html: ayuda(), ejemplos: true, tema: 'AYUDA' });
-    if (/^(hola|buen[oa]s?|hey|que tal)\b/.test(t) && t.split(/\s+/).length <= 3) return Promise.resolve({ html: saludo(), chips: true, tema: 'SALUDO' });
+    if (/^(hola|buen[oa]s?|hey|que tal)\b/.test(t) && t.split(/\s+/).length <= 5 && !/\d/.test(t)) return Promise.resolve({ html: saludo(), chips: true, tema: 'SALUDO' });
     var f = filtros(t);
     var mop = t.match(/\bop\s*(?:n[°ºo]?\s*)?(\d{4,6})\b/);
     if (mop) return consultarOP(mop[1]).then(function(r){ r.tema = 'OP'; return r; });
+    var mes = t.match(/\bestilo\s*(?:n[°ºo]?\s*)?([a-z0-9][a-z0-9-]{2,})\b/);
+    if (mes) return consultarEstilo(mes[1]).then(function(r){ r.tema = 'ESTILO'; return r; });
     for (var i = 0; i < TEMAS.length; i++){
       if (TEMAS[i].re.test(t)){
         var tm = TEMAS[i];
@@ -854,6 +952,19 @@
     var num = t.match(/\b(\d{4,6})\b/);
     if (num) return consultarOP(num[1]).then(function(r){ r.tema = 'OP'; return r; });
     if (f.pref) return resumenGrupo(f).then(function(r){ r.tema = 'CLIENTE'; return r; });
+    var sg = sugerir(t);
+    if (sg.length){
+      var porPal = [], idx = {};
+      sg.forEach(function(s){
+        if (idx[s.palabra] == null){ idx[s.palabra] = porPal.length; porPal.push({ s: s, temas: [] }); }
+        porPal[idx[s.palabra]].temas.push('<b>' + esc(nombreTema(s.cod)) + '</b>');
+      });
+      var y = function(a){ return a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0]; };
+      var dice = porPal.map(function(x){ var s = x.s; return '<b>«' + esc(s.palabra) + '»</b>' + (s.p === 1 ? ' (parecida a «' + esc(s.ref) + '»)' : '') + ', que tiene que ver con ' + y(x.temas); });
+      return Promise.resolve({
+        html: 'No entendí del todo, pero veo ' + (dice.length > 1 ? dice.slice(0, -1).join('; ') + ' y ' + dice[dice.length - 1] : dice[0]) + '. Puedes preguntarme así (toca uno):',
+        sug: sg.map(function(s){ return s.cod; }), tema: 'SUGERIDO:' + sg.map(function(s){ return s.cod; }).join('+').slice(0, 30), noEntendio: true });
+    }
     return Promise.resolve({ html: 'No entendí esa pregunta. Soy un asistente guiado: respondo sobre las herramientas del portal con lo que está registrado en ellas. Toca <b>¿Qué puedo preguntar?</b> para ver ejemplos.', chips: true, tema: 'NO_ENTENDIO', noEntendio: true });
   }
 
@@ -902,7 +1013,9 @@
   '.lvc-chips button:hover{background:#0F7A5A;color:#fff}.lvc-chips button.lvc-ayu{background:#0F7A5A;color:#fff}' +
   '.lvc-ej{align-self:stretch;background:#fff;border-radius:14px;padding:6px 12px}.lvc-ej details{border-bottom:1px solid #F1F5F3;padding:6px 0}.lvc-ej details:last-child{border:0}' +
   '.lvc-ej summary{cursor:pointer;font-size:13px;font-weight:600;color:#0A1C19}.lvc-ej button{display:block;margin:6px 0 0 8px;border:0;background:none;color:#0F7A5A;font-size:12.5px;cursor:pointer;text-align:left;font-family:inherit;padding:0}' +
-  '.lvc-ej button:before{content:"› "}.lvc-ej .lvc-nota{font-size:12px;color:#6B7280;margin:4px 0 0 8px}' +
+  '.lvc-ej button:before{content:"› "}.lvc-sugt{font-size:13px;font-weight:600;color:#0A1C19;margin-top:8px}.lvc-sugt:first-child{margin-top:2px}' +
+  '.lvc-ej button.lvc-otro{margin:10px 0 4px;color:#6B7280}' +
+  '.lvc-ej .lvc-nota{font-size:12px;color:#6B7280;margin:4px 0 0 8px}' +
   '.lvc-esc{display:flex;gap:4px;padding:12px 14px}.lvc-esc i{width:7px;height:7px;border-radius:50%;background:#9CA3AF;animation:lvcPunto 1s infinite}.lvc-esc i:nth-child(2){animation-delay:.15s}.lvc-esc i:nth-child(3){animation-delay:.3s}' +
   '@keyframes lvcPunto{0%,80%,100%{opacity:.3}40%{opacity:1}}' +
   '#lvcPanel form{display:flex;gap:10px;padding:12px 14px;border-top:1px solid #E5ECE9;background:#fff}' +
@@ -933,6 +1046,21 @@
     bo.onclick = function(){ entrada.value = 'OP '; entrada.focus(); }; d.appendChild(bo);
     cuerpo.appendChild(d); bajar();
   }
+  function botones(lista){
+    var d = document.createElement('div'); d.className = 'lvc-chips';
+    lista.forEach(function(q){ var b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = function(){ preguntar(q); }; d.appendChild(b); });
+    cuerpo.appendChild(d); bajar();
+  }
+  function sugerencias(cods){
+    var d = document.createElement('div'); d.className = 'lvc-ej';
+    cods.forEach(function(c){
+      var s = document.createElement('div'); s.className = 'lvc-sugt'; s.textContent = nombreTema(c).replace(/^./, function(x){ return x.toUpperCase(); }); d.appendChild(s);
+      ejemplosTema(c).forEach(function(q){ var b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = function(){ preguntar(q); }; d.appendChild(b); });
+    });
+    var b0 = document.createElement('button'); b0.type = 'button'; b0.className = 'lvc-otro'; b0.textContent = 'Ninguno: ver todo lo que puedo preguntar';
+    b0.onclick = function(){ preguntar('¿Qué puedo preguntar?'); }; d.appendChild(b0);
+    cuerpo.appendChild(d); bajar();
+  }
   function ejemplos(){
     var d = document.createElement('div'), vistos = {}; d.className = 'lvc-ej';
     TEMAS.forEach(function(tm){
@@ -956,7 +1084,7 @@
     var p;
     try { p = responder(texto); } catch (e) { p = Promise.reject(e); }
     p.then(function(r){
-      esp.remove(); burbuja(r.html); if (r.ejemplos) ejemplos(); if (r.chips) chips();
+      esp.remove(); burbuja(r.html); if (r.sug) sugerencias(r.sug); if (r.botones) botones(r.botones); if (r.ejemplos) ejemplos(); if (r.chips) chips();
       anotar(texto, r.tema || 'OTRO', !r.noEntendio, Date.now() - t0);
     }, function(e){
       esp.remove(); burbuja('No pude leer los datos ahora (' + esc(e && e.message || 'sin conexión') + '). Inténtalo de nuevo en un momento.');
