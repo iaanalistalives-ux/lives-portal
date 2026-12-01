@@ -25,6 +25,10 @@ Las reglas generales de trabajo están en el repo privado `lives-instrucciones` 
   - Encogimiento: un solo rol por persona (`encog_accesos`): al encender uno se apaga el anterior. `admin_registra_cambiar` devuelve `si` (lista completa de la persona) y la pantalla la usa para repintar.
   - Un perfil creado a mano sin cuenta recibe su cuenta al primer ingreso desde app.lives.com.pe (`puente_alta_auto` devuelve su usuario y `sesion-sistemas` la crea).
   - Es la parte de este repo que sigue en uso.
+- `chatbot/` — **chatbot de prueba «Algodón»** (desde el 01/12/2026, pedido de Christian): mascota de algodón flotante abajo a la derecha con globo «¡Hola! soy Algodón» y ventana de chat (pantalla completa en celular). Solo aparece cuando entra `ctalepcio` (`entrarAlPortal()` llama a `lvChatIniciar`).
+  - Guiado, sin IA (decisión de Christian): entiende palabras clave y botones (Alertas, Calidad en planta, Auditorías de Sistemas, Liquidación de corte, Inspección final, una OP por su número). Solo LEE, con la lectura libre de la base: `publico_auditorias`, `encajado_aud_sistemas`, `publico_liqc_lineas`, `ifc_registros` y `ops`. No cambia nada.
+  - Opina y alerta con reglas fijas, escritas en cada respuesta, sin metas: compara cada % con su propio período anterior (alerta si empeora 5 puntos o más y además 1,3 veces o más, con 10 registros o más por período; si solo sube 5 puntos dice «a vigilar»), fuente sin registros hace más de 5 días, telas por liquidar con más de 30 días, taller con 5 auditorías o más y 30% o más rechazadas en 14 días.
+  - Las cifras se compararon contra la base el 01/12/2026. Si pasa a ser herramienta, la lógica debe ir a una puerta única (`xx_api`) en la base.
 - `manifest.json` y `sw.js` — el portal era una app instalable (PWA). El service worker (`lives-portal-v3`) pide primero la red para el HTML y usa la copia guardada solo sin internet; los archivos estáticos salen de la copia y se refrescan en segundo plano. Para forzar una actualización hay que subir el número de `VERSION`.
 
 ## Base de datos (Supabase lives-datos)
