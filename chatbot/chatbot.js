@@ -57,14 +57,14 @@
   function contar(arr, fnk){ var o = {}; arr.forEach(function(x){ var k = fnk(x); if (k == null || k === '') return; o[k] = (o[k] || 0) + 1; }); return o; }
   function top(obj, n){ return Object.keys(obj).map(function(k){ return [k, obj[k]]; }).sort(function(a, b){ return b[1] - a[1]; }).slice(0, n || 3); }
 
-  function leer(ruta){
-    var todo = [], paso = 1000;
-    function pag(desde){
-      return fetch(URL + ruta, { headers: { apikey: KEY, Accept: 'application/json', Range: desde + '-' + (desde + paso - 1) } })
-        .then(function(r){ if (!r.ok && r.status !== 206) throw new Error('La base respondió ' + r.status); return r.json(); })
-        .then(function(filas){ todo = todo.concat(filas); return filas.length === paso ? pag(desde + paso) : todo; });
-    }
-    return pag(0);
+  /* Única puerta: todo se lee con chat_api('datos', {fuente, ...filtros}).
+     Es el contrato que Sistemas replica en SQL Server (paquete Chatbot_para_Sistemas). */
+  function datos(fuente, p){
+    var cuerpo = { fuente: fuente }; Object.keys(p || {}).forEach(function(k){ cuerpo[k] = p[k]; });
+    return rpc('chat_api', { p_accion: 'datos', p: cuerpo }).then(function(r){
+      if (!r || !r.ok) throw new Error((r && r.error) || 'Sin respuesta');
+      return r.filas;
+    });
   }
   function rpc(fn_, cuerpo){
     return fetch(URL + 'rpc/' + fn_, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) })
@@ -161,7 +161,7 @@
      ============================================================ */
   function calidadPlanta(f){
     f = f || {}; var P = periodo(f, 4), hoy = hoyStr();
-    return leer('publico_auditorias?select=tipo_auditoria,fecha,resultado,linea,grupo&fecha=gte.' + P.ini + '&fecha=lte.' + P.b)
+    return datos('auditorias_planta', { desde: P.ini, hasta: P.b })
       .then(function(rows){
         var ult = rows.reduce(function(m, r){ return r.fecha > m ? r.fecha : m; }, '');
         rows = rows.filter(function(r){
@@ -202,7 +202,7 @@
      ============================================================ */
   function auditoriasSistemas(f){
     f = f || {}; var P = periodo(f, 3), hoy = hoyStr(), ini14 = sumar(P.b, -13);
-    return leer('encajado_aud_sistemas?select=id_sistemas,proceso,fecha,estado,taller,grupo&fecha=gte.' + P.ini + '&fecha=lte.' + P.b)
+    return datos('auditorias_sistemas', { desde: P.ini, hasta: P.b })
       .then(function(rows){
         var vistos = {}, ult = '';
         rows = rows.filter(function(r){
@@ -253,7 +253,7 @@
      ============================================================ */
   function liquidacion(f){
     f = f || {}; var hoy = hoyStr(), anio = hoy.slice(0, 4);
-    return leer('publico_liqc_lineas?select=fecha,oc,op,grupo,liquidada,cortadas,habilitadas&cuenta=is.true&fecha=gte.' + anio + '-01-01')
+    return datos('liquidacion', { desde: anio + '-01-01' })
       .then(function(rows){
         rows = rows.filter(function(r){ return pasaGrupo(f, r.grupo); });
         if (!rows.length) return sinDatos('Liquidación de Corte');
@@ -291,7 +291,7 @@
      ============================================================ */
   function inspeccionFinal(f){
     f = f || {}; var hoy = hoyStr();
-    return leer('ifc_registros?select=fecha,carga,primeras,linea,inspectora&anulado=is.false&fecha=gte.' + sumar(hoy, -90))
+    return datos('inspeccion_final', { desde: sumar(hoy, -90) })
       .then(function(rows){
         var res = { alertas: [] };
         var ult = rows.reduce(function(m, r){ return r.fecha > m ? r.fecha : m; }, '');
@@ -320,14 +320,8 @@
      5. Una OP
      ============================================================ */
   function consultarOP(op){
-    var e = encodeURIComponent(op);
-    return Promise.all([
-      leer('ops?select=grupo,estilo,e_cliente,color,po,desc_tela,destino,pedido,fecha_creacion&op=eq.' + e),
-      leer('publico_auditorias?select=tipo_auditoria,fecha,resultado&op=eq.' + e),
-      leer('encajado_aud_sistemas?select=id_sistemas,proceso,fecha,estado,taller&op=eq.' + e),
-      leer('publico_liqc_lineas?select=oc,fecha,cortadas,habilitadas,liquidada,cuenta&op=eq.' + e),
-      leer('publico_encajado_avances?select=po,color,cantidad_pedido,cantidad_lista,estatus_cliente&op=eq.' + e)
-    ]).then(function(r){
+    return datos('op', { op: String(op) }).then(function(d){
+      var r = [d.ops || [], d.auditorias || [], d.sistemas || [], d.liquidacion || [], d.encajado || []];
       var ops = r[0], aud = r[1].filter(function(x){ return x.resultado === 'APROBADO' || x.resultado === 'RECHAZADO'; }), sis = r[2], liq = r[3], enc = r[4];
       if (!ops.length && !aud.length && !sis.length && !liq.length && !enc.length)
         return { html: 'No encuentro la OP <b>' + esc(op) + '</b> en la base de OPs ni en las herramientas. Revisa el número.' };
@@ -369,7 +363,7 @@
   /* Un estilo: en qué OP está (para elegir una) */
   function consultarEstilo(est){
     var e = String(est).toUpperCase();
-    return leer('ops?select=op,grupo,e_cliente,color,pedido&estilo=eq.' + encodeURIComponent(e)).then(function(rows){
+    return datos('estilo', { estilo: e }).then(function(rows){
       if (!rows.length) return { html: 'No encuentro el estilo <b>' + esc(e) + '</b> en la base de OPs. Si es un número de OP, escríbelo como «OP ' + esc(e) + '».' };
       var ops = {};
       rows.forEach(function(r){ var o = ops[r.op] || (ops[r.op] = { g: r.grupo, c: {}, p: 0, cli: r.e_cliente }); if (r.color) o.c[r.color] = 1; o.p += +r.pedido || 0; });
@@ -386,7 +380,7 @@
      ============================================================ */
   function encajado(f){
     f = f || {};
-    return leer('publico_encajado_avances?select=grupo,po,color,op,cantidad_pedido,cantidad_lista,estatus_cliente,fecha_cliente_iso')
+    return datos('encajado', {})
       .then(function(rows){
         rows = rows.filter(function(r){ return pasaGrupo(f, r.grupo); });
         if (!rows.length) return sinDatos('Avances de Packing');
@@ -414,7 +408,7 @@
      ============================================================ */
   function movilidad(f){
     var hoy = hoyStr(), ini = sumar(hoy, -60);
-    return leer('mov_solicitudes?select=num,fecha_hora_solicitud,area_solicitante,estado,fecha_necesidad,fecha_programada,tipo_servicio,prioridad,zona&fecha_hora_solicitud=gte.' + ini)
+    return datos('movilidad', { desde: ini })
       .then(function(rows){
         var res = { alertas: [] };
         var semana = rows.filter(function(r){ return String(r.fecha_hora_solicitud).slice(0, 10) >= sumar(hoy, -6); });
@@ -442,8 +436,7 @@
      ============================================================ */
   function mejoras(f){
     var hoy = hoyStr();
-    return rpc('mejoras_listar', {}).then(function(rows){
-      rows = Array.isArray(rows) ? rows : (rows.filas || rows.mejoras || []);
+    return datos('mejoras', {}).then(function(rows){
       var area = '';
       if (f && f.palabras.length){
         var areas = {}; rows.forEach(function(r){ areas[r.area] = 1; });
@@ -472,13 +465,14 @@
      ============================================================ */
   function ordenLimpieza(){
     var hoy = hoyStr(), ini = sumar(hoy, -34);
-    return leer('ol_checklists?select=id,fecha,sede,reemplaza,anulado&fecha=gte.' + ini).then(function(cl){
+    return datos('orden_limpieza', { desde: ini }).then(function(d){
+      var cl = d.checklists || [];
       var reemp = {}; cl.forEach(function(c){ if (c.reemplaza) reemp[c.reemplaza] = 1; });
       cl = cl.filter(function(c){ return !c.anulado && !reemp[c.id]; });
       if (!cl.length) return sinDatos('Orden y Limpieza');
-      var ids = cl.map(function(c){ return '"' + c.id + '"'; }).join(',');
-      return leer('ol_marcas?select=checklist,item,seccion,res&checklist=in.(' + encodeURIComponent(ids) + ')').then(function(m){
+      return (function(m){
         var fecha = {}; cl.forEach(function(c){ fecha[c.id] = c.fecha; });
+        m = m.filter(function(x){ return fecha[x.checklist]; });
         var corte = sumar(hoy, -6), a = { n: 0, x: 0 }, p = { n: 0, x: 0 }, items = {};
         m.forEach(function(x){
           if (x.res !== 'OK' && x.res !== 'X') return;
@@ -496,7 +490,7 @@
           (top(items).length ? sub('Lo más observado (14 días):<ul class="lvc-al">' + top(items).map(function(x){ return '<li>' + esc(x[0].charAt(0) + x[0].slice(1).toLowerCase()) + ' (' + x[1] + ')</li>'; }).join('') + '</ul>') : '') +
           regla('% observados = ítems con X ÷ ítems evaluados (sin contar N/A). Solo el check list vigente de cada día y fábrica.');
         return res;
-      });
+      })(d.marcas || []);
     });
   }
 
@@ -507,11 +501,10 @@
     var hoy = hoyStr(), d = new Date(hoy + 'T12:00:00');
     var iniMes = hoy.slice(0, 8) + '01', ant = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), iniAnt = iso(ant);
     var mismoDiaAnt = iso(new Date(ant.getFullYear(), ant.getMonth(), Math.min(d.getDate(), new Date(ant.getFullYear(), ant.getMonth() + 1, 0).getDate()), 12));
-    return rpc('tienda_api', { p: { action: 'ventas', desde: iniAnt } }).then(function(r){
-      var v = (r && r.ventas) || [];
+    return datos('tienda', { desde: iniAnt }).then(function(v){
       function suma(desde, hasta){
         var o = { s: 0, u: 0, t: {} };
-        v.forEach(function(x){ if (x[0] < desde || x[0] > hasta) return; o.s += (+x[7] || 0) * (+x[8] || 0); o.u += +x[7] || 0; if (x[11]) o.t[x[11]] = 1; });
+        v.forEach(function(x){ if (x.fecha < desde || x.fecha > hasta) return; o.s += (+x.cantidad || 0) * (+x.precio || 0); o.u += +x.cantidad || 0; if (x.ticket) o.t[x.ticket] = 1; });
         o.n = Object.keys(o.t).length; return o;
       }
       var m = suma(iniMes, hoy), a = suma(iniAnt, mismoDiaAnt), h = suma(hoy, hoy), mc = suma(iniAnt, sumar(iniMes, -1));
@@ -529,8 +522,8 @@
      ============================================================ */
   function proyectos(){
     var FAC = { diaria: 6, semanal: 1, quincenal: 0.5, mensual: 0.23, unica: 0 };
-    return rpc('tablero_leer', {}).then(function(r){
-      var it = (r && r.items) || [], h = 0, porArea = {};
+    return datos('proyectos', {}).then(function(it){
+      var h = 0, porArea = {};
       it.forEach(function(x){
         if (x.estado !== 'aplicado' && x.estado !== 'aplicando') return;
         var s = (+x.horasPorVez || 0) * (FAC[x.frecuencia] == null ? 1 : FAC[x.frecuencia]); h += s; porArea[x.area] = (porArea[x.area] || 0) + s;
@@ -549,8 +542,8 @@
      ============================================================ */
   function potenciales(f){
     var anio = +hoyStr().slice(0, 4), sem = semanaISO(hoyStr()).sem;
-    var desde = sem > 12 ? 'anio=eq.' + anio + '&semana=gte.' + (sem - 12) : 'anio=gte.' + (anio - 1);
-    return leer('potenciales?select=area,anio,semana,potencial,linea_proceso&' + desde).then(function(rows){
+    var clave = sem > 12 ? anio * 100 + (sem - 12) : (anio - 1) * 100;
+    return datos('potenciales', { desde_clave: clave }).then(function(rows){
       if (f && f.linea) rows = rows.filter(function(r){ return numLinea(r.linea_proceso) === f.linea; });
       if (!rows.length) return sinDatos('Potenciales');
       var res = { alertas: [], filas: [] };
@@ -575,7 +568,7 @@
      13. Contramuestras
      ============================================================ */
   function contramuestras(){
-    return rpc('cm_inicio', {}).then(function(r){
+    return datos('contramuestras', {}).then(function(r){
       var inv = (r && r.inventario) || [], umbral = r.umbral || 12, cap = r.capacidad || 50;
       var est = contar(inv, function(x){ return x.estado; });
       var porDep = inv.filter(function(x){ return x.estado === 'DISPONIBLE' && +x.meses >= umbral; }).length;
@@ -594,7 +587,7 @@
      14. WIP de Muestras
      ============================================================ */
   function wip(f){
-    return leer('wm_ordenes?select=status,cliente,fase,grupo').then(function(rows){
+    return datos('wip', {}).then(function(rows){
       rows = rows.filter(function(r){ return r.status && r.status !== 'ENTREGADO' && r.status !== 'CANCELADO' && pasaGrupo(f || {}, r.grupo); });
       if (!rows.length) return sinDatos('WIP de Muestras');
       var st = contar(rows, function(r){ return r.status; }), cli = contar(rows, function(r){ return r.cliente; });
@@ -612,7 +605,7 @@
   var MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
   function ordMes(x){ return x.anio * 100 + MESES.indexOf(x.mes); }
   function calidadTextil(){
-    return Promise.all([rpc('ctex_leer', { p_accion: 'tint_res', p: {} }), rpc('ctex_leer', { p_accion: 'corte_res', p: {} })]).then(function(r){
+    return Promise.all([datos('calidad_textil_tint', {}), datos('calidad_textil_corte', {})]).then(function(r){
       var t = (r[0].mes || []).slice().sort(function(a, b){ return ordMes(b) - ordMes(a); });
       var c = (r[1].mes || []).slice().sort(function(a, b){ return ordMes(b) - ordMes(a); });
       var filas = [], res = { alertas: [] };
@@ -642,19 +635,18 @@
      (ya son de Sistemas: se lee lo que quedó en el banco de pruebas)
      ============================================================ */
   function avanceTextil(){
-    return rpc('avtex_leer', {}).then(function(r){
-      var c = (r.cortes && r.cortes.filas) || [], cols = (r.cortes && r.cortes.cols) || [];
+    return datos('avance_textil', {}).then(function(c){
       if (!c.length) return sinDatos('Avance Textil PCP');
-      c = c.slice().sort(function(a, b){ return a[0] < b[0] ? 1 : -1; });
-      var i = function(n){ return cols.indexOf(n); }, u = c[0];
-      return { alertas: [], html: '<b>Avance Textil PCP</b> · último corte cargado: ' + fc(u[i('CORTE')]) +
-        kpis([[fp(pct(u[i('KG_AV_TINTO')], u[i('KG_REQ_TINTO')])), 'tintorería'], [fn(u[i('KG_PENDIENTE')]), 'kg pendientes'], [fn(u[i('KG_VENCIDO')]), 'kg vencidos'], [fn(u[i('GRUPOS')]), 'grupos']]) +
-        regla('Tintorería = kg avanzados ÷ kg requeridos (ponderado), como en el tablero. Avance Textil ya es pantalla propia de Sistemas: el último dato cargado aquí es del ' + fc(u[i('CORTE')]) + '.') };
+      c = c.slice().sort(function(a, b){ return a.corte < b.corte ? 1 : -1; });
+      var u = c[0];
+      return { alertas: [], html: '<b>Avance Textil PCP</b> · último corte cargado: ' + fc(u.corte) +
+        kpis([[fp(pct(+u.kg_av_tinto, +u.kg_req_tinto)), 'tintorería'], [fn(u.kg_pendiente), 'kg pendientes'], [fn(u.kg_vencido), 'kg vencidos'], [fn(u.grupos), 'grupos']]) +
+        regla('Tintorería = kg avanzados ÷ kg requeridos (ponderado), como en el tablero. Avance Textil ya es pantalla propia de Sistemas: el último dato cargado aquí es del ' + fc(u.corte) + '.') };
     });
   }
   function seguimientoPartidas(f){
-    return rpc('sp_libre_listar', {}).then(function(r){
-      var rows = ((r && r.rows) || []).filter(function(x){ return x.Estado === 'Activo' && pasaGrupo(f || {}, x.Grupo); });
+    return datos('seguimiento_partidas', {}).then(function(r){
+      var rows = (r || []).filter(function(x){ return x.Estado === 'Activo' && pasaGrupo(f || {}, x.Grupo); });
       if (!rows.length) return sinDatos('Seguimiento de Partidas');
       var urg = rows.filter(function(x){ return x.Prioridad === 'URGENTE'; });
       var pa = rows.filter(function(x){ return x.EstadoAprobacion === 'Pendiente'; }), pl = rows.filter(function(x){ return x.LlegadaConfirmada !== 'Sí'; });
@@ -674,7 +666,7 @@
      19. Acabados · 20. Corte (eficiencia e incentivos)
      ============================================================ */
   function acabados(){
-    return leer('acabados_hist_persona_semana?select=anio,semana,area,operario&anio=gte.' + (+hoyStr().slice(0, 4) - 1)).then(function(rows){
+    return datos('acabados', { desde_anio: +hoyStr().slice(0, 4) - 1 }).then(function(rows){
       if (!rows.length) return sinDatos('Acabados');
       var sem = {}; rows.forEach(function(r){ var k = r.anio * 100 + r.semana; (sem[k] = sem[k] || []).push(r); });
       var ks = Object.keys(sem).map(Number).sort(function(a, b){ return b - a; }).slice(0, 4);
@@ -687,7 +679,7 @@
     });
   }
   function corteEficiencia(){
-    return leer('corte_v_ef_semana?select=semana,lunes,min_prod,min_trab,inc_real').then(function(rows){
+    return datos('corte_eficiencia', {}).then(function(rows){
       if (!rows.length) return sinDatos('Corte · eficiencia');
       var s = {}; rows.forEach(function(r){ var o = s[r.lunes] || (s[r.lunes] = { p: 0, t: 0, i: 0, n: 0, sem: r.semana }); o.p += +r.min_prod || 0; o.t += +r.min_trab || 0; o.i += +r.inc_real || 0; o.n++; });
       var ks = Object.keys(s).sort().reverse().slice(0, 4);
@@ -702,7 +694,7 @@
      ============================================================ */
   function fichas(){
     var ini = sumar(hoyStr(), -30);
-    return leer('fichas_mediciones?select=id_envio,auditora,taller,dia&dia=gte.' + ini).then(function(rows){
+    return datos('fichas', { desde: ini }).then(function(rows){
       var env = {}; rows.forEach(function(r){ env[r.id_envio || (r.dia + r.auditora)] = r; });
       var lista = Object.keys(env).map(function(k){ return env[k]; });
       var au = contar(lista, function(r){ return r.auditora; }), ta = contar(lista, function(r){ return r.taller; });
@@ -714,7 +706,7 @@
   }
   function fotosTaller(){
     var hoy = hoyStr();
-    return leer('fotos_registros?select=fecha,auditora,taller,n_fotos&fecha=gte.' + sumar(hoy, -13)).then(function(rows){
+    return datos('fotos_taller', { desde: sumar(hoy, -13) }).then(function(rows){
       var res = { alertas: [] };
       var a = rows.filter(function(r){ return r.fecha >= sumar(hoy, -6); }), ult = rows.reduce(function(m, r){ return r.fecha > m ? r.fecha : m; }, '');
       var au = contar(a, function(r){ return r.auditora; });
@@ -726,8 +718,8 @@
     });
   }
   function escaneos(){
-    return rpc('escaneos_catalogo', {}).then(function(r){
-      return { alertas: [], html: '<b>Reportes digitalizados de Calidad</b><br>Archivo histórico de papeles escaneados: <b>' + fn(r.nDoc) + '</b> documentos (' + fn(r.nArch) + ' archivos), copiados el ' + esc(r.fecha) + '. Tipos: ' + (r.tip || []).map(function(x){ return esc(x.toLowerCase()); }).join(', ') + '.' +
+    return datos('escaneos', {}).then(function(r){
+      return { alertas: [], html: '<b>Reportes digitalizados de Calidad</b><br>Archivo histórico de papeles escaneados: <b>' + fn(r.nDoc) + '</b> documentos (' + fn(r.nArch) + ' archivos), copiados el ' + esc(r.fecha) + '. Tipos: ' + (r.tipos || []).map(function(x){ return esc(x.toLowerCase()); }).join(', ') + '.' +
         regla('Es un archivo cerrado: no se agregan documentos nuevos, así que no hay tendencia que opinar.') };
     });
   }
@@ -736,19 +728,17 @@
      24. Recursos Humanos (solo conteos: nunca datos personales) · 25. Avíos
      ============================================================ */
   function recursosHumanos(){
-    return rpc('rh_api', { p_accion: 'padron', p: {} }).then(function(r){
-      var cols = r.columnas || [], filas = r.filas || [], ic = cols.indexOf('Feche Cese'), ia = cols.indexOf('Descripción Area'), ip = cols.indexOf('Planilla');
-      var act = filas.filter(function(f){ return !f[ic]; });
-      var ar = contar(act, function(f){ return f[ia]; });
+    return datos('rrhh', {}).then(function(r){
+      var total = +r.total || 0, act = +r.activos || 0;
       return { alertas: [], html: '<b>Recursos Humanos · Personal</b>' +
-        kpis([[fn(filas.length), 'en el padrón'], [fn(act.length), 'activos'], [fn(filas.length - act.length), 'cesados']]) +
-        sub('Activos por área: ' + top(ar, 5).map(function(x){ return esc(x[0]) + ' ' + x[1]; }).join(' · ')) +
-        regla('Solo conteos: nunca muestro nombres, DNI ni datos personales. El padrón cargado tiene ' + filas.length + ' trabajadores (es parcial).') };
+        kpis([[fn(total), 'en el padrón'], [fn(act), 'activos'], [fn(total - act), 'cesados']]) +
+        sub('Activos por área: ' + (r.por_area || []).slice(0, 5).map(function(x){ return esc(x.area) + ' ' + x.n; }).join(' · ')) +
+        regla('Solo conteos: nunca muestro nombres, DNI ni datos personales (la puerta ni siquiera los envía). El padrón cargado tiene ' + total + ' trabajadores (es parcial).') };
     });
   }
   function avios(){
-    return leer('avios_artes?select=*&limit=5').then(function(rows){
-      return { alertas: [], html: '<b>Artes de Avíos</b><br>' + (rows.length ? 'Hay artes registrados; el detalle está en la herramienta.' : 'No hay artes registrados todavía en la herramienta.') };
+    return datos('avios', {}).then(function(r){
+      return { alertas: [], html: '<b>Artes de Avíos</b><br>' + (+r.total ? 'Hay <b>' + fn(r.total) + '</b> artes registrados; el detalle está en la herramienta.' : 'No hay artes registrados todavía en la herramienta.') };
     });
   }
 
@@ -1132,7 +1122,7 @@
     panel.querySelector('form').onsubmit = function(e){ e.preventDefault(); var v = entrada.value.trim(); if (!v) return; entrada.value = ''; preguntar(v); };
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && panel.classList.contains('lvc-abierto')) cerrar(); });
     /* Clientes al día con el catálogo (si falla, quedan los de arriba) */
-    leer('publico_ref_clientes?select=prefijo,cliente').then(function(rs){ rs.forEach(function(c){ if (c.prefijo && c.cliente) CLIENTES[String(c.prefijo).toUpperCase()] = String(c.cliente).toUpperCase(); }); }, function(){});
+    datos('clientes', {}).then(function(rs){ rs.forEach(function(c){ if (c.prefijo && c.cliente) CLIENTES[String(c.prefijo).toUpperCase()] = String(c.cliente).toUpperCase(); }); }, function(){});
   }
 
   window.lvChatIniciar = function(sesion){
