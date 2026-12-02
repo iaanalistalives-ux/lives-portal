@@ -671,6 +671,13 @@ button.tjc:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
 .tjc.col .fila{padding:6px 0;}
 .enc{display:flex;align-items:center;gap:12px;margin:2px 2px 12px;}
 .enc .pn{font-size:17px;}
+.bt{margin-top:8px;border-top:1px solid var(--warm-light);}
+.bt>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--sage);list-style:none;}
+.bt>summary::-webkit-details-marker{display:none;}
+.bt>summary:before{content:'▸';flex:none;}
+.bt[open]>summary:before{content:'▾';}
+.bt>summary:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
+.bt .todo{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px;}
 .secA{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sage);margin:18px 2px 8px;}
 .btnV{font-family:inherit;font-size:13px;font-weight:700;border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;border:1px solid var(--warm);background:#fff;color:var(--sage);}
 .btnV:hover{border-color:var(--sage);}
@@ -752,6 +759,19 @@ button.tjc:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
     return '<div class="fila' + (conSwitch(x) ? '' : ' info') + '"><div class="t">' + esc(x.boton) + tags + nota + '</div>' +
       (conSwitch(x) ? sw(p, x) : etiquetaInfo(x)) + '</div>';
   }
+  /* botones, pestañas y tarjetas de la pantalla (modo boton): van plegados, con Prender / Apagar todo */
+  var ABIERTO = {};
+  function esBoton(x){ return x.modo === 'boton'; }
+  function plegado(p, l){
+    var b = l.filter(esBoton); if (!b.length) return '';
+    var k = opKey(b[0]), n = b.filter(function(x){ return tiene(p, x.clave); }).length;
+    var libre = b.every(function(x){ return x.libre_hoy; });
+    function bt(v, t, off){ return '<button type="button" class="btnV" data-todo="' + v + '" data-u="' + esc(p.usuario) + '" data-k="' + esc(k) + '"' + (off ? ' disabled' : '') + '>' + t + '</button>'; }
+    return '<details class="bt" data-k="' + esc(k) + '" data-u="' + esc(p.usuario) + '"' + (ABIERTO[p.usuario + '|' + k] ? ' open' : '') + '><summary><span class="t" style="flex:1">Botones y pestañas · ' + n + ' de ' + b.length + '</span>' +
+      (libre ? '<span class="tag">aún no bloquea</span>' : '') + '</summary>' +
+      (PUEDE ? '<div class="todo">' + bt(1, 'Prender todo', n === b.length) + bt(0, 'Apagar todo', !n) + '</div>' : '') +
+      b.map(function(x){ return '<div class="fila"><div class="t">' + esc(x.boton) + (x.libre_hoy && !libre ? '<span class="tag">aún no bloquea</span>' : '') + '</div>' + sw(p, x) + '</div>'; }).join('') + '</details>';
+  }
   /* agrupa las filas de herramientas por área y opción, en el orden de la base */
   function grupos(lista){
     var out = [], ia = {}, io = {};
@@ -789,14 +809,14 @@ button.tjc:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
       (c.length === 1 && p.fijo.indexOf(c[0].clave) >= 0 ? '<span class="tag">por área</span>' : '') + '</span></div>';
     var on = c.some(function(x){ return tiene(p, x.clave); });
     if (c.length === 1) return '<div class="tjc' + (on ? '' : ' sin') + '" data-tp="' + esc(p.usuario) + '">' + cab + sw(p, c[0]) + '</div>';
-    return '<div class="tjc col' + (on ? '' : ' sin') + '" data-tp="' + esc(p.usuario) + '"><div class="cab">' + cab + '</div>' + c.map(function(x){
-      return '<div class="fila"><div class="t">' + esc(x.boton) + (p.fijo.indexOf(x.clave) >= 0 ? '<span class="tag">por área</span>' : '') + '</div>' + sw(p, x) + '</div>'; }).join('') + '</div>';
+    return '<div class="tjc col' + (on ? '' : ' sin') + '" data-tp="' + esc(p.usuario) + '"><div class="cab">' + cab + '</div>' + c.filter(function(x){ return !esBoton(x); }).map(function(x){
+      return '<div class="fila"><div class="t">' + esc(x.boton) + (p.fijo.indexOf(x.clave) >= 0 ? '<span class="tag">por área</span>' : '') + '</div>' + sw(p, x) + '</div>'; }).join('') + plegado(p, c) + '</div>';
   }
   /* tarjeta de una herramienta dentro de una persona */
   function tjHerrPersona(p, o){
     var on = o.items.some(function(x){ return conSwitch(x) && tiene(p, x.clave); });
     return '<div class="tjc col' + (on ? '' : ' sin') + '" data-th="' + esc(opKey(o.items[0])) + '"><span class="pn">' + esc(o.opcion) + '</span>' +
-      o.items.map(function(x){ return filaBoton(p, x); }).join('') + '</div>';
+      o.items.filter(function(x){ return !esBoton(x); }).map(function(x){ return filaBoton(p, x); }).join('') + plegado(p, o.items) + '</div>';
   }
   function deOpcion(k){ return D.herramientas.filter(function(x){ return opKey(x) === k; }); }
   function pasa(p, q){ return (!$('qrArea').value || areaDe(p) === $('qrArea').value) && (!q || norm(p.nombre + ' ' + p.usuario + ' ' + areaDe(p)).indexOf(q) >= 0); }
@@ -843,7 +863,7 @@ button.tjc:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
     } else {
       var l = deOpcion(V.o), c = cambiables(l);
       html = '<div class="enc"><div><div class="pn">' + esc(l[0].opcion) + '</div><div class="pa">' + esc(l[0].area) + (c.length === 1 ? ' · ' + esc(c[0].boton) : '') + '</div></div></div>';
-      var inf = l.filter(function(x){ return !conSwitch(x) || x.nota || x.libre_hoy; });
+      var inf = l.filter(function(x){ return !esBoton(x) && (!conSwitch(x) || x.nota || x.libre_hoy); });
       if (inf.length) html += '<div class="card" style="padding:2px 16px">' + inf.map(function(x){
         return '<div class="fila info"><div class="t">' + esc(x.boton) + (conSwitch(x) && x.libre_hoy ? '<span class="tag">aún no bloquea</span>' : '') +
           (x.nota && x.modo !== 'libre' && x.modo !== 'solo' ? '<small>' + esc(x.nota) + '</small>' : '') + '</div>' + (conSwitch(x) ? '' : etiquetaInfo(x)) + '</div>'; }).join('') + '</div>';
@@ -912,7 +932,23 @@ button.tjc:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
       toast('No se guardó: ' + e.message, true);
     });
   });
+  document.addEventListener('toggle', function(ev){
+    var d = ev.target; if (d && d.matches && d.matches('details.bt')) ABIERTO[d.getAttribute('data-u') + '|' + d.getAttribute('data-k')] = d.open;
+  }, true);
+  function todos(b){
+    var u = b.getAttribute('data-u'), on = b.getAttribute('data-todo') === '1', p = persona(u), l = deOpcion(b.getAttribute('data-k')).filter(esBoton);
+    document.querySelectorAll('.sw input,[data-todo]').forEach(function(z){ if (z.getAttribute('data-u') === u && !z.disabled){ z.disabled = true; z.setAttribute('data-esp', '1'); } });
+    rpc('admin_registra_varios', { p_usuario:u, p_claves:l.map(function(x){ return x.clave; }), p_activo:on }).then(function(r){
+      if (!r || !r.ok) throw new Error((r && r.error) || 'No se guardó.');
+      p.si = r.si; toast((on ? 'Todo prendido: ' : 'Todo apagado: ') + l[0].opcion + ' · ' + p.nombre); repintar(p);
+      document.querySelectorAll('[data-esp]').forEach(function(z){ z.disabled = false; z.removeAttribute('data-esp'); });
+    }).catch(function(e){
+      document.querySelectorAll('[data-esp]').forEach(function(z){ z.disabled = false; z.removeAttribute('data-esp'); });
+      toast('No se guardó: ' + e.message, true);
+    });
+  }
   $('qrLista').addEventListener('click', function(ev){
+    var td = ev.target.closest('[data-todo]'); if (td){ todos(td); return; }
     var b = ev.target.closest('button.tjc'); if (!b) return;
     if (b.hasAttribute('data-p')) entrar({ u:b.getAttribute('data-p') });
     else if (b.hasAttribute('data-a')) entrar({ a:b.getAttribute('data-a') });
