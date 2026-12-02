@@ -613,7 +613,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   --sh:0 1px 3px rgba(14,59,54,.06),0 1px 2px rgba(14,59,54,.04);--sh-h:0 4px 12px rgba(14,59,54,.10);--r:12px;}
 body{margin:0;background:var(--warm-light);color:#333;font-family:Calibri,Arial,sans-serif;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;}
 *{box-sizing:border-box;}
-.wrap{max-width:1100px;margin:0 auto;padding:16px 18px 40px;}
+.wrap{max-width:1500px;margin:0 auto;padding:16px 18px 40px;}
 .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);
   padding:10px 14px;margin-bottom:14px;position:sticky;top:0;z-index:15;}
 select,input[type=search]{font-family:inherit;font-size:13.5px;border:1px solid var(--warm);border-radius:8px;padding:8px 12px;background:#fff;min-height:40px;}
@@ -623,19 +623,9 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
 .seg button{background:none;border:none;font-family:inherit;font-size:13px;font-weight:700;color:var(--stone);padding:7px 14px;border-radius:6px;cursor:pointer;}
 .seg button.active{background:var(--sage);color:#fff;box-shadow:var(--sh);}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:10px;overflow:hidden;}
-.per{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;}
-.per:hover{background:#FAFCFB;}
 .ava{width:36px;height:36px;border-radius:50%;background:#E7F4EF;color:var(--sage);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;}
 .pn{font-weight:700;color:var(--petrol);}
 .pa{font-size:12px;color:var(--stone);}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
-.chip{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:#E7F4EF;color:var(--sage-dark);}
-.chip.vacio{background:var(--warm-light);color:var(--stone);}
-.cuenta{margin-left:auto;font-size:12px;font-weight:700;color:var(--stone);white-space:nowrap;}
-.flecha{color:var(--stone);transition:transform .2s;}
-.card.abierta .flecha{transform:rotate(90deg);}
-.det{display:none;border-top:1px solid var(--warm);padding:4px 16px 10px;}
-.card.abierta .det{display:block;}
 .fila{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--warm-light);min-height:44px;}
 .fila:last-child{border-bottom:none;}
 .fila .t{flex:1;}
@@ -657,32 +647,49 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
 #qrToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--petrol);color:#fff;font-weight:700;
   padding:10px 18px;border-radius:10px;box-shadow:var(--sh-h);display:none;z-index:50;max-width:92vw;text-align:center;}
 #qrToast.err{background:var(--rose);}
-.area{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sage);margin:14px 0 2px;padding-top:6px;border-top:2px solid var(--warm);}
-.area:first-child{border-top:none;margin-top:6px;}
-.op{padding:4px 0 2px 10px;border-left:3px solid #E7F4EF;margin:6px 0;}
-.opn{font-weight:700;color:var(--petrol);font-size:13.5px;padding:2px 0;}
 .fila.info .t{color:var(--stone);}
 .est{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;flex:none;}
 .est.libre{background:#E7F4EF;color:var(--sage-dark);}
 .est.solo{background:var(--warm-light);color:var(--stone);}
 .est.junto{background:#FEF3E2;color:var(--taupe);}
-.mini{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:flex-end;}
-.mb{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--stone);}
-@media(max-width:600px){.fila.per1{flex-wrap:wrap;}.mini{justify-content:flex-start;width:100%;}}
+/* vista por tarjetas (02/12/2026) */
+.tj{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:stretch;}
+.tj.ancha{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));align-items:start;}
+.tjc{background:var(--card);border:none;border-top:4px solid var(--sage);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;
+  font-family:inherit;font-size:14px;text-align:left;color:#333;min-width:0;display:flex;align-items:center;gap:12px;min-height:76px;}
+button.tjc{cursor:pointer;transition:box-shadow .15s,transform .15s;}
+button.tjc:hover{box-shadow:var(--sh-h);transform:translateY(-1px);}
+button.tjc:focus-visible{outline:2px solid var(--sage);outline-offset:2px;}
+.tjc.sin{border-top-color:var(--warm);}
+.tjc .tx{flex:1;min-width:0;overflow-wrap:anywhere;}
+.tjc .pa{display:block;}
+.tjc .tx .pn{display:block;}
+.num{flex:none;min-width:30px;text-align:center;font-size:13px;font-weight:700;padding:3px 9px;border-radius:20px;background:#E7F4EF;color:var(--sage-dark);}
+.num.cero{background:var(--warm-light);color:var(--stone);}
+.tjc.col{display:block;}
+.tjc.col .cab{display:flex;align-items:center;gap:12px;}
+.tjc.col .fila{padding:6px 0;}
+.enc{display:flex;align-items:center;gap:12px;margin:2px 2px 12px;}
+.enc .pn{font-size:17px;}
+.secA{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sage);margin:18px 2px 8px;}
+.btnV{font-family:inherit;font-size:13px;font-weight:700;border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;border:1px solid var(--warm);background:#fff;color:var(--sage);}
+.btnV:hover{border-color:var(--sage);}
+.bar [hidden]{display:none!important;}
+@media(max-width:600px){.tj,.tj.ancha{grid-template-columns:1fr;}.bar .seg{width:100%;}.bar .seg button{flex:1;min-height:44px;}.btnV{min-height:44px;}}
 @media(max-width:600px){
   .wrap{padding:10px 10px 30px;}
   .bar{position:static;}
   .bar select,.bar input[type=search]{width:100%;flex:1 1 100%;}
-  .cuenta{display:none;}
-  .per{padding:12px;}
 }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="bar" id="qrBar">
-    <select id="qrHerr" aria-label="Opción del portal"><option value="">Todas las opciones</option></select>
-    <input type="search" id="qrBuscar" placeholder="Buscar persona o área" aria-label="Buscar persona">
+    <button type="button" class="btnV" id="qrVolver" hidden>‹ Volver</button>
+    <div class="seg" id="qrModo"><button class="active" data-m="usuario">Por usuario</button><button data-m="herr">Por herramienta</button></div>
+    <select id="qrArea" aria-label="Área de la persona"><option value="">Todas las áreas</option></select>
+    <input type="search" id="qrBuscar" placeholder="Buscar persona" aria-label="Buscar">
     <div class="seg" id="qrSeg"><button class="active" data-v="todos">Todos</button><button data-v="si">Solo con permisos</button></div>
   </div>
   <div id="qrAviso"></div>
@@ -696,7 +703,11 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
      Solo opciones nuestras del portal; ver es libre (no lleva interruptor).
      Filas con modo libre / solo / aviso son informativas: sin interruptor. */
   var SB = 'https://xxfufpddgoyhbotjmaiy.supabase.co';
-  var D = null, HERR = {}, OPS = [], PUEDE = false, ABIERTA = null;
+  var D = null, HERR = {}, PUEDE = false;
+  /* Vista por tarjetas (02/12/2026). V = dónde está la persona:
+     modo usuario: tarjetas de personas → persona (u)
+     modo herr:    áreas → herramientas del área (a) → personas con su interruptor (o) */
+  var V = { modo:'usuario', u:null, a:null, o:null }, PILA = [];
   var INFO = { libre:1, solo:1, aviso:1 };
   var $ = function(id){ return document.getElementById(id); };
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
@@ -751,58 +762,132 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
     });
     return out;
   }
-  function detalle(p, lista){
-    return grupos(lista).map(function(a){
-      return '<div class="area">' + esc(a.area) + '</div>' + a.ops.map(function(o){
-        return '<div class="op"><div class="opn">' + esc(o.opcion) + '</div>' + o.items.map(function(x){ return filaBoton(p, x); }).join('') + '</div>';
-      }).join('');
-    }).join('');
+  function personas(){ return D.personas; }
+  function persona(u){ return D.personas.filter(function(z){ return z.usuario === u; })[0]; }
+  function areaDe(p){ return p.area || 'Sin área'; }
+  function cambiables(l){ return l.filter(conSwitch); }
+  function cuantas(l){ var c = cambiables(l); return D.personas.filter(function(p){ return c.some(function(x){ return tiene(p, x.clave); }); }).length; }
+  function pl(n, uno, varios){ return n + ' ' + (n === 1 ? uno : varios); }
+  function num(n, t){ return '<span class="num' + (n ? '' : ' cero') + '" title="' + esc(t) + '">' + n + '</span>'; }
+  function vacia(t){ return '<div class="vacia">' + t + '</div>'; }
+  function botonTj(attr, titulo, sub, n, tip, ava){
+    return '<button type="button" class="tjc' + (n === 0 ? ' sin' : '') + '" ' + attr + '>' + (ava ? '<span class="ava">' + esc(ava) + '</span>' : '') +
+      '<span class="tx"><span class="pn">' + esc(titulo) + '</span><span class="pa">' + esc(sub) + '</span></span>' + (n === null ? '' : num(n, tip)) + '</button>';
+  }
+  function subHerr(l){
+    var c = cambiables(l);
+    if (!c.length) return l[0].modo === 'solo' ? 'Solo Christian' : (l[0].modo === 'libre' ? 'Libre: cualquiera con usuario' : 'Va junto con otro permiso');
+    return pl(cuantas(l), 'persona con permiso', 'personas con permiso');
+  }
+  function tjHerr(l, conArea){
+    var c = cambiables(l);
+    return botonTj('data-o="' + esc(opKey(l[0])) + '"', l[0].opcion, (conArea ? l[0].area + ' · ' : '') + subHerr(l), c.length ? cuantas(l) : null, 'Personas con permiso');
+  }
+  /* tarjeta de una persona dentro de una herramienta, con su interruptor */
+  function tjPersonaHerr(p, l){
+    var c = cambiables(l), cab = '<div class="ava">' + esc(iniciales(p.nombre)) + '</div><div class="tx"><span class="pn">' + esc(p.nombre) + '</span><span class="pa">' + esc(areaDe(p)) +
+      (c.length === 1 && p.fijo.indexOf(c[0].clave) >= 0 ? '<span class="tag">por área</span>' : '') + '</span></div>';
+    var on = c.some(function(x){ return tiene(p, x.clave); });
+    if (c.length === 1) return '<div class="tjc' + (on ? '' : ' sin') + '" data-tp="' + esc(p.usuario) + '">' + cab + sw(p, c[0]) + '</div>';
+    return '<div class="tjc col' + (on ? '' : ' sin') + '" data-tp="' + esc(p.usuario) + '"><div class="cab">' + cab + '</div>' + c.map(function(x){
+      return '<div class="fila"><div class="t">' + esc(x.boton) + (p.fijo.indexOf(x.clave) >= 0 ? '<span class="tag">por área</span>' : '') + '</div>' + sw(p, x) + '</div>'; }).join('') + '</div>';
+  }
+  /* tarjeta de una herramienta dentro de una persona */
+  function tjHerrPersona(p, o){
+    var on = o.items.some(function(x){ return conSwitch(x) && tiene(p, x.clave); });
+    return '<div class="tjc col' + (on ? '' : ' sin') + '" data-th="' + esc(opKey(o.items[0])) + '"><span class="pn">' + esc(o.opcion) + '</span>' +
+      o.items.map(function(x){ return filaBoton(p, x); }).join('') + '</div>';
+  }
+  function deOpcion(k){ return D.herramientas.filter(function(x){ return opKey(x) === k; }); }
+  function pasa(p, q){ return (!$('qrArea').value || areaDe(p) === $('qrArea').value) && (!q || norm(p.nombre + ' ' + p.usuario + ' ' + areaDe(p)).indexOf(q) >= 0); }
+  function pintarControles(){
+    var enPersonas = (V.modo === 'usuario' && !V.u) || (V.modo === 'herr' && V.o && cambiables(deOpcion(V.o)).length > 0);
+    var informativa = V.modo === 'herr' && V.o && !enPersonas;
+    $('qrVolver').hidden = !PILA.length;
+    $('qrArea').hidden = !enPersonas;
+    $('qrBuscar').hidden = informativa;
+    $('qrSeg').hidden = !(enPersonas || V.u);
+    $('qrBuscar').placeholder = enPersonas ? 'Buscar persona' : 'Buscar herramienta';
+    $('qrModo').querySelectorAll('button').forEach(function(z){ z.classList.toggle('active', z.getAttribute('data-m') === V.modo); });
   }
   function pintar(){
     if (!D) return;
-    var h = $('qrHerr').value, q = norm($('qrBuscar').value), v = vista();
-    var deOp = h ? D.herramientas.filter(function(x){ return opKey(x) === h; }) : D.herramientas;
-    var clavesOp = deOp.filter(conSwitch).map(function(x){ return x.clave; });
-    var lista = D.personas.filter(function(p){
-      if (q && norm(p.nombre + ' ' + p.usuario + ' ' + (p.area || '')).indexOf(q) < 0) return false;
-      if (v === 'si') return clavesOp.some(function(c){ return tiene(p, c); });
-      return true;
-    });
-    if (!lista.length){ $('qrLista').innerHTML = '<div class="vacia">' + (v === 'si' && h ? 'Nadie tiene permisos en ' + esc(h.split('|')[1]) + '.' : 'No hay personas con ese filtro.') + '</div>'; return; }
-    var html = '';
-    if (h){
-      html = '<div class="card"><div class="det" style="display:block">' + lista.map(function(p){
-        return '<div class="fila per1"><div class="t"><b>' + esc(p.nombre) + '</b><small>' + esc(p.area || '') + '</small></div>' +
-          '<div class="mini">' + deOp.map(function(x){
-            return '<div class="mb"><span>' + esc(x.boton) + '</span>' + (conSwitch(x) ? sw(p, x) : etiquetaInfo(x)) + '</div>';
-          }).join('') + '</div></div>';
-      }).join('') + '</div></div>';
+    pintarControles();
+    var q = norm($('qrBuscar').value).trim(), v = vista(), html = '';
+    if (V.modo === 'usuario' && !V.u){
+      var ps = personas().map(function(p){ return { p:p, n:D.herramientas.filter(function(x){ return conSwitch(x) && tiene(p, x.clave); }).length }; })
+        .filter(function(r){ return pasa(r.p, q) && (v !== 'si' || r.n); });
+      html = ps.length ? '<div class="tj">' + ps.map(function(r){
+        return botonTj('data-p="' + esc(r.p.usuario) + '"', r.p.nombre, areaDe(r.p), r.n, r.n ? pl(r.n, 'permiso', 'permisos') : 'Solo ve', iniciales(r.p.nombre)); }).join('') + '</div>'
+        : vacia('No hay personas con ese filtro.');
+    } else if (V.modo === 'usuario'){
+      var p = persona(V.u);
+      var gs = grupos(D.herramientas).map(function(a){ return { area:a.area, ops:a.ops.filter(function(o){
+        if (q && norm(a.area + ' ' + o.opcion).indexOf(q) < 0) return false;
+        return v !== 'si' || o.items.some(function(x){ return conSwitch(x) && tiene(p, x.clave); }); }) }; }).filter(function(a){ return a.ops.length; });
+      html = '<div class="enc"><div class="ava">' + esc(iniciales(p.nombre)) + '</div><div><div class="pn">' + esc(p.nombre) + '</div><div class="pa">' + esc(areaDe(p)) + '</div></div></div>' +
+        (gs.length ? gs.map(function(a){ return '<div class="secA">' + esc(a.area) + '</div><div class="tj ancha">' + a.ops.map(function(o){ return tjHerrPersona(p, o); }).join('') + '</div>'; }).join('')
+          : vacia(v === 'si' && !q ? 'No tiene permisos: solo ve.' : 'No hay herramientas con ese filtro.'));
+    } else if (!V.o){
+      var g = grupos(D.herramientas);
+      if (!V.a && !q){
+        html = '<div class="tj">' + g.map(function(a){
+          var l = []; a.ops.forEach(function(o){ l = l.concat(o.items); });
+          return botonTj('data-a="' + esc(a.area) + '"', a.area, pl(a.ops.length, 'herramienta', 'herramientas') + ' · ' + pl(cuantas(l), 'persona con permiso', 'personas con permiso'), null, ''); }).join('') + '</div>';
+      } else {
+        var t = [];
+        g.forEach(function(a){ if (V.a && a.area !== V.a) return; a.ops.forEach(function(o){
+          if (!q || norm(a.area + ' ' + o.opcion + ' ' + o.items.map(function(x){ return x.boton; }).join(' ')).indexOf(q) >= 0) t.push(tjHerr(o.items, !V.a)); }); });
+        html = (V.a ? '<div class="enc"><div class="pn">' + esc(V.a) + '</div></div>' : '') + (t.length ? '<div class="tj">' + t.join('') + '</div>' : vacia('No hay herramientas con ese nombre.'));
+      }
     } else {
-      html = lista.map(function(p){
-        var mias = D.herramientas.filter(function(x){ return conSwitch(x) && tiene(p, x.clave); });
-        var chips = mias.length ? mias.map(function(x){ return '<span class="chip">' + esc(rotulo(x)) + '</span>'; }).join('')
-                                : '<span class="chip vacio">Solo ve</span>';
-        return '<div class="card' + (ABIERTA === p.usuario ? ' abierta' : '') + '" data-p="' + esc(p.usuario) + '">' +
-          '<div class="per" role="button" tabindex="0"><div class="ava">' + esc(iniciales(p.nombre)) + '</div>' +
-          '<div style="min-width:0;flex:1"><div class="pn">' + esc(p.nombre) + '</div><div class="pa">' + esc(p.area || '') + '</div>' +
-          '<div class="chips">' + chips + '</div></div>' +
-          '<div class="cuenta">' + (mias.length ? mias.length + (mias.length === 1 ? ' permiso' : ' permisos') : '') + '</div><div class="flecha">›</div></div>' +
-          '<div class="det">' + (ABIERTA === p.usuario ? detalle(p, D.herramientas) : '') + '</div></div>';
-      }).join('');
+      var l = deOpcion(V.o), c = cambiables(l);
+      html = '<div class="enc"><div><div class="pn">' + esc(l[0].opcion) + '</div><div class="pa">' + esc(l[0].area) + (c.length === 1 ? ' · ' + esc(c[0].boton) : '') + '</div></div></div>';
+      var inf = l.filter(function(x){ return !conSwitch(x) || x.nota || x.libre_hoy; });
+      if (inf.length) html += '<div class="card" style="padding:2px 16px">' + inf.map(function(x){
+        return '<div class="fila info"><div class="t">' + esc(x.boton) + (conSwitch(x) && x.libre_hoy ? '<span class="tag">aún no bloquea</span>' : '') +
+          (x.nota && x.modo !== 'libre' && x.modo !== 'solo' ? '<small>' + esc(x.nota) + '</small>' : '') + '</div>' + (conSwitch(x) ? '' : etiquetaInfo(x)) + '</div>'; }).join('') + '</div>';
+      if (c.length){
+        var tj = personas().map(function(p){ return { p:p, on:c.some(function(x){ return tiene(p, x.clave); }) }; })
+          .filter(function(r){ return pasa(r.p, q) && (v !== 'si' || r.on); });
+        html += tj.length ? '<div class="tj ancha">' + tj.map(function(r){ return tjPersonaHerr(r.p, l); }).join('') + '</div>'
+          : vacia(v === 'si' && !q && !$('qrArea').value ? 'Nadie tiene permisos en ' + esc(l[0].opcion) + '.' : 'No hay personas con ese filtro.');
+      }
     }
     $('qrLista').innerHTML = html;
+  }
+  /* repinta solo las tarjetas de esa persona: nada se mueve ni desaparece mientras se activan varios */
+  function repintar(p){
+    var t = null;
+    if (V.modo === 'herr' && V.o){
+      document.querySelectorAll('[data-tp]').forEach(function(e){ if (e.getAttribute('data-tp') === p.usuario) t = e; });
+      if (t) t.outerHTML = tjPersonaHerr(p, deOpcion(V.o));
+    } else if (V.modo === 'usuario' && V.u === p.usuario){
+      grupos(D.herramientas).forEach(function(a){ a.ops.forEach(function(o){
+        var k = opKey(o.items[0]);
+        document.querySelectorAll('[data-th]').forEach(function(e){ if (e.getAttribute('data-th') === k) e.outerHTML = tjHerrPersona(p, o); });
+      }); });
+    }
+  }
+  function ponVista(v){ $('qrSeg').querySelectorAll('button').forEach(function(z){ z.classList.toggle('active', z.getAttribute('data-v') === v); }); }
+  function entrar(cambio){
+    PILA.push({ V:JSON.parse(JSON.stringify(V)), q:$('qrBuscar').value, ar:$('qrArea').value, v:vista(), y:window.scrollY });
+    Object.keys(cambio).forEach(function(k){ V[k] = cambio[k]; });
+    $('qrBuscar').value = ''; $('qrArea').value = ''; ponVista('todos'); pintar(); window.scrollTo(0, 0);
+  }
+  function volver(){
+    var x = PILA.pop(); if (!x) return;
+    V = x.V; $('qrBuscar').value = x.q; $('qrArea').value = x.ar; ponVista(x.v); pintar(); window.scrollTo(0, x.y);
   }
   function cargar(){
     return rpc('admin_registra_leer', {}).then(function(j){
       if (!j || !j.ok){ aviso('err', esc((j && j.error) || 'No se pudo leer la lista.')); return; }
       D = j; PUEDE = !!j.puede_cambiar; HERR = {};
       j.herramientas.forEach(function(x){ HERR[x.clave] = x; });
-      var sel = $('qrHerr'), val = sel.value;
-      sel.innerHTML = '<option value="">Todas las opciones</option>' + grupos(j.herramientas).map(function(a){
-        return '<optgroup label="' + esc(a.area) + '">' + a.ops.map(function(o){
-          var k = a.area + '|' + o.opcion; return '<option value="' + esc(k) + '">' + esc(o.opcion) + '</option>'; }).join('') + '</optgroup>';
-      }).join('');
-      sel.value = val;
+      var sel = $('qrArea'), ars = [];
+      j.personas.forEach(function(p){ var a = areaDe(p); if (ars.indexOf(a) < 0) ars.push(a); });
+      sel.innerHTML = '<option value="">Todas las áreas</option>' + ars.sort(function(a, b){ return a.localeCompare(b, 'es'); }).map(function(a){
+        return '<option>' + esc(a) + '</option>'; }).join('');
       if (!PUEDE) aviso('info', 'Modo supervisión: ves los permisos, pero no puedes cambiarlos.');
       pintar();
     }).catch(function(e){
@@ -812,31 +897,34 @@ input[type=search]{flex:1;min-width:180px;color:#333;}
   document.addEventListener('change', function(ev){
     var i = ev.target; if (!i || !i.matches || !i.matches('.sw input')) return;
     var u = i.getAttribute('data-u'), c = i.getAttribute('data-c'), on = i.checked, x = HERR[c];
-    i.disabled = true;
+    var suyos = [];   /* un cambio a la vez por persona */
+    document.querySelectorAll('.sw input').forEach(function(z){ if (z.getAttribute('data-u') === u && !z.disabled){ z.disabled = true; suyos.push(z); } });
     rpc('admin_registra_cambiar', { p_usuario:u, p_clave:c, p_activo:on }).then(function(r){
       if (!r || !r.ok) throw new Error((r && r.error) || 'No se guardó.');
       var p = D.personas.filter(function(z){ return z.usuario === u; })[0];
       /* La base devuelve la lista completa de la persona: en Encogimiento hay un solo rol por persona,
          así que al dar uno se apaga el anterior. */
       if (p){ if (Array.isArray(r.si)) p.si = r.si; else { p.si = p.si.filter(function(k){ return k !== c; }); if (r.estado === 'si') p.si.push(c); } }
-      toast((r.estado === 'si' ? 'Activado: ' : 'Desactivado: ') + rotulo(x));
-      pintar();
+      toast((r.estado === 'si' ? 'Activado: ' : 'Desactivado: ') + rotulo(x) + (p ? ' · ' + p.nombre : ''));
+      if (p) repintar(p);
     }).catch(function(e){
-      i.checked = !on; i.disabled = false;
+      i.checked = !on; suyos.forEach(function(z){ z.disabled = false; });
       toast('No se guardó: ' + e.message, true);
     });
   });
-  document.addEventListener('click', function(ev){
-    var b = ev.target.closest && ev.target.closest('.per'); if (!b) return;
-    var u = b.parentNode.getAttribute('data-p');
-    ABIERTA = (ABIERTA === u) ? null : u;
-    pintar();
-    if (ABIERTA){ var c = document.querySelector('.card.abierta'); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView(); }
+  $('qrLista').addEventListener('click', function(ev){
+    var b = ev.target.closest('button.tjc'); if (!b) return;
+    if (b.hasAttribute('data-p')) entrar({ u:b.getAttribute('data-p') });
+    else if (b.hasAttribute('data-a')) entrar({ a:b.getAttribute('data-a') });
+    else if (b.hasAttribute('data-o')) entrar({ o:b.getAttribute('data-o') });
   });
-  document.addEventListener('keydown', function(ev){
-    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('per')){ ev.preventDefault(); ev.target.click(); }
+  $('qrVolver').addEventListener('click', volver);
+  $('qrModo').addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    V = { modo:b.getAttribute('data-m'), u:null, a:null, o:null }; PILA = [];
+    $('qrBuscar').value = ''; $('qrArea').value = ''; ponVista('todos'); pintar(); window.scrollTo(0, 0);
   });
-  $('qrHerr').addEventListener('change', pintar);
+  $('qrArea').addEventListener('change', pintar);
   $('qrBuscar').addEventListener('input', pintar);
   $('qrSeg').addEventListener('click', function(ev){
     var b = ev.target.closest('button'); if (!b) return;
